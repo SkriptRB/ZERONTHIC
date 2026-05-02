@@ -1,0 +1,186 @@
+-- Sky Circle Fly: полёт по кругу на высоте
+if game.CoreGui:FindFirstChild("CircleFlyGUI") then
+    game.CoreGui.CircleFlyGUI:Destroy()
+end
+
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local active = false
+local height = 100    -- Высота
+local radius = 1000   -- Радиус круга
+local speed = 10      -- Скорость
+local angle = 0
+local center = nil
+local connection = nil
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "CircleFlyGUI"
+gui.Parent = game.CoreGui
+
+local f = Instance.new("Frame")
+f.Parent = gui
+f.Size = UDim2.new(0, 220, 0, 230)
+f.Position = UDim2.new(0, 10, 0, 10)
+f.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+f.Draggable = true
+f.Active = true
+
+local title = Instance.new("TextLabel")
+title.Parent = f
+title.Size = UDim2.new(1, 0, 0, 25)
+title.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+title.TextColor3 = Color3.fromRGB(100, 200, 255)
+title.Text = "🔄 Sky Circle Fly"
+title.TextScaled = true
+title.Font = Enum.Font.SourceSansBold
+
+local toggle = Instance.new("TextButton")
+toggle.Parent = f
+toggle.Size = UDim2.new(1, -10, 0, 30)
+toggle.Position = UDim2.new(0, 5, 0, 32)
+toggle.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+toggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggle.Text = "OFF [Q]"
+toggle.TextScaled = true
+toggle.Font = Enum.Font.SourceSansBold
+
+-- Высота
+local hLabel = Instance.new("TextLabel")
+hLabel.Parent = f
+hLabel.Size = UDim2.new(1, -10, 0, 16)
+hLabel.Position = UDim2.new(0, 5, 0, 68)
+hLabel.BackgroundTransparency = 1
+hLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+hLabel.Text = "⬆ Высота: 100"
+hLabel.TextScaled = true
+hLabel.Font = Enum.Font.SourceSans
+hLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local hBox = Instance.new("TextBox")
+hBox.Parent = f
+hBox.Size = UDim2.new(1, -10, 0, 22)
+hBox.Position = UDim2.new(0, 5, 0, 84)
+hBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+hBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+hBox.Text = "100"
+hBox.TextScaled = true
+hBox.Font = Enum.Font.SourceSans
+
+-- Радиус
+local rLabel = Instance.new("TextLabel")
+rLabel.Parent = f
+rLabel.Size = UDim2.new(1, -10, 0, 16)
+rLabel.Position = UDim2.new(0, 5, 0, 110)
+rLabel.BackgroundTransparency = 1
+rLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+rLabel.Text = "⭕ Радиус: 1000"
+rLabel.TextScaled = true
+rLabel.Font = Enum.Font.SourceSans
+rLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local rBox = Instance.new("TextBox")
+rBox.Parent = f
+rBox.Size = UDim2.new(1, -10, 0, 22)
+rBox.Position = UDim2.new(0, 5, 0, 126)
+rBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+rBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+rBox.Text = "1000"
+rBox.TextScaled = true
+rBox.Font = Enum.Font.SourceSans
+
+-- Скорость
+local sLabel = Instance.new("TextLabel")
+sLabel.Parent = f
+sLabel.Size = UDim2.new(1, -10, 0, 16)
+sLabel.Position = UDim2.new(0, 5, 0, 152)
+sLabel.BackgroundTransparency = 1
+sLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+sLabel.Text = "⚡ Скорость: 10"
+sLabel.TextScaled = true
+sLabel.Font = Enum.Font.SourceSans
+sLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local sBox = Instance.new("TextBox")
+sBox.Parent = f
+sBox.Size = UDim2.new(1, -10, 0, 22)
+sBox.Position = UDim2.new(0, 5, 0, 168)
+sBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+sBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+sBox.Text = "10"
+sBox.TextScaled = true
+sBox.Font = Enum.Font.SourceSans
+
+local status = Instance.new("TextLabel")
+status.Parent = f
+status.Size = UDim2.new(1, -10, 0, 18)
+status.Position = UDim2.new(0, 5, 0, 198)
+status.BackgroundTransparency = 1
+status.TextColor3 = Color3.fromRGB(255, 255, 0)
+status.Text = "Q — вкл/выкл"
+status.TextScaled = true
+status.Font = Enum.Font.SourceSans
+
+-- Запуск
+local function startFly()
+    if connection then connection:Disconnect() end
+    
+    local char = LocalPlayer.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    center = root.CFrame.Position + Vector3.new(0, height, 0)
+    
+    connection = RunService.Heartbeat:Connect(function()
+        local c = LocalPlayer.Character
+        if not c then return end
+        local r = c:FindFirstChild("HumanoidRootPart")
+        if not r then return end
+        
+        angle = angle + (speed * 0.05)
+        
+        local x = center.X + math.cos(angle) * radius
+        local z = center.Z + math.sin(angle) * radius
+        
+        r.CFrame = CFrame.new(Vector3.new(x, center.Y, z))
+    end)
+end
+
+-- Вкл/выкл
+local function toggleFly()
+    active = not active
+    if active then
+        toggle.Text = "ON [Q]"
+        toggle.BackgroundColor3 = Color3.fromRGB(40, 180, 40)
+        status.Text = "🔄 Летаю по кругу!"
+        startFly()
+    else
+        toggle.Text = "OFF [Q]"
+        toggle.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+        status.Text = "Q — вкл/выкл"
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
+    end
+end
+
+toggle.MouseButton1Click:Connect(toggleFly)
+UIS.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Q then toggleFly() end
+end)
+
+-- Настройки
+hBox.FocusLost:Connect(function(ep)
+    if ep then local n = tonumber(hBox.Text); if n then height = n; hLabel.Text = "⬆ Высота: " .. n end end
+end)
+rBox.FocusLost:Connect(function(ep)
+    if ep then local n = tonumber(rBox.Text); if n then radius = n; rLabel.Text = "⭕ Радиус: " .. n end end
+end)
+sBox.FocusLost:Connect(function(ep)
+    if ep then local n = tonumber(sBox.Text); if n then speed = n; sLabel.Text = "⚡ Скорость: " .. n end end
+end)
